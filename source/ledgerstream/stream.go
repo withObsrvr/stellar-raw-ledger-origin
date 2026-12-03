@@ -157,12 +157,6 @@ func newArchive(cfg Config) (ledgerbackend.LedgerStream, error) {
 	if storageType == "" || cfg.ArchiveBucketName == "" {
 		return nil, fmt.Errorf("ARCHIVE backend requires ARCHIVE_STORAGE_TYPE (or STORAGE_TYPE) and ARCHIVE_BUCKET_NAME (or BUCKET_NAME)")
 	}
-	if cfg.LedgersPerFile == 0 {
-		return nil, fmt.Errorf("LEDGERS_PER_FILE must be > 0")
-	}
-	if cfg.FilesPerPartition == 0 {
-		return nil, fmt.Errorf("FILES_PER_PARTITION must be > 0")
-	}
 	if cfg.BufferSize == 0 {
 		return nil, fmt.Errorf("BUFFER_SIZE must be > 0")
 	}
@@ -184,12 +178,16 @@ func newArchive(cfg Config) (ledgerbackend.LedgerStream, error) {
 		return nil, fmt.Errorf("unsupported ARCHIVE_STORAGE_TYPE %q (want GCS or S3)", cfg.ArchiveStorageType)
 	}
 
+	schema := datastore.DataStoreSchema{
+		LedgersPerFile:    cfg.LedgersPerFile,
+		FilesPerPartition: cfg.FilesPerPartition,
+	}
+	if err := schema.Validate(); err != nil {
+		return nil, fmt.Errorf("invalid archive datastore schema: %w", err)
+	}
 	dsConfig := datastore.DataStoreConfig{
-		Type: storageType,
-		Schema: datastore.DataStoreSchema{
-			LedgersPerFile:    cfg.LedgersPerFile,
-			FilesPerPartition: cfg.FilesPerPartition,
-		},
+		Type:              storageType,
+		Schema:            schema,
 		Params:            params,
 		NetworkPassphrase: cfg.NetworkPassphrase,
 	}

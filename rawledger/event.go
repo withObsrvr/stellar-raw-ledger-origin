@@ -26,25 +26,27 @@ import (
 // ToRawLedger converts a single LedgerCloseMeta into a RawLedger event.
 //
 // It marshals the ledger to its canonical binary XDR form and records
-// the sequence, network passphrase, and close time. networkPassphrase
-// may be empty; it is surfaced verbatim in the event's Network field so
+// the sequence, network passphrase, and close time in Unix seconds.
+// networkPassphrase may be empty; it is surfaced verbatim in the event's Network field so
 // downstream consumers can tell mainnet ledgers from testnet ones.
 //
-// The only failure mode is a ledger that cannot be marshalled, which is
-// returned as an error so the caller can decide whether to skip the
-// ledger (origin adapters report it as a per-ledger warning and carry
-// on) or abort.
+// Marshal and close-time decoding failures are returned so the caller can
+// decide whether to skip the ledger or abort.
 func ToRawLedger(ledger xdr.LedgerCloseMeta, networkPassphrase string) (*pb.RawLedger, error) {
 	xdrBytes, err := ledger.MarshalBinary()
 	if err != nil {
 		return nil, fmt.Errorf("marshal ledger %d: %w", ledger.LedgerSequence(), err)
+	}
+	closeTimeMs, err := ledger.LedgerCloseTimeMs()
+	if err != nil {
+		return nil, fmt.Errorf("read ledger %d close time: %w", ledger.LedgerSequence(), err)
 	}
 
 	return &pb.RawLedger{
 		Sequence:           ledger.LedgerSequence(),
 		LedgerCloseMetaXdr: xdrBytes,
 		Network:            networkPassphrase,
-		ClosedAt:           ledger.LedgerCloseTime(),
+		ClosedAt:           closeTimeMs / 1000,
 	}, nil
 }
 
@@ -64,15 +66,15 @@ func FromXDR(ledgerXDR []byte, networkPassphrase string) (*pb.RawLedger, error) 
 	if err != nil {
 		return nil, fmt.Errorf("read ledger sequence from XDR: %w", err)
 	}
-	closeTime, err := view.LedgerCloseTime()
+	closeTimeMs, err := view.LedgerCloseTimeMs()
 	if err != nil {
-		return nil, fmt.Errorf("read ledger %d close time from XDR: %w", sequence, err)
+		return nil, fmt.Errorf("read ledger %d close time in milliseconds from XDR: %w", sequence, err)
 	}
 
 	return &pb.RawLedger{
 		Sequence:           sequence,
 		LedgerCloseMetaXdr: ledgerXDR,
 		Network:            networkPassphrase,
-		ClosedAt:           closeTime,
+		ClosedAt:           closeTimeMs / 1000,
 	}, nil
 }
