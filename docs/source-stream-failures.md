@@ -28,7 +28,7 @@ validation; `print-config --redact` prints a restricted, redacted summary, and
 archive manifest or upstream connectivity validation. Invalid configuration
 and usage exit 2. The SDK's `/live`, `/ready`, `/health`, and `/metrics` endpoints
 on `HEALTH_PORT` remain unchanged; the SDK `/metrics` endpoint is JSON. The
-upcoming `0.2.5` release adds Prometheus `/metrics` and diagnostic `/status` on
+Version `0.2.5` added Prometheus `/metrics` and diagnostic `/status` on
 `METRICS_PORT` (default 9095). The counters and snapshot distinguish last
 validated fetched ledger from last **queued** ledger; neither means gRPC
 delivery or durable commit. `/status` shows the active and most recently ended
@@ -37,9 +37,9 @@ requests, network passphrases, endpoints, ledger numbers, or raw errors. A
 stall watchdog and SDK readiness integration are not implemented; unbounded
 streams idle at tip must not be reported as failed without upstream evidence.
 
-This change requires flowctl-sdk >= v0.1.4 and pins Stellar SDK v0.7.3.
-Version 0.2.4 has been published; the additional telemetry and nebu upgrade
-are prepared as 0.2.5 and have not been tagged or deployed. Existing `OnProduce` users retain
+The source requires flowctl-sdk >= v0.1.4 and pins Stellar SDK v0.9.0.
+Version 0.2.5 added telemetry and the nebu upgrade; 0.2.6 updates Stellar SDK
+compatibility. Existing `OnProduce` users retain
 legacy channel-close semantics; rollback is to the previous source binary and
 SDK pin. The flowctl pipeline supervisor still needs its separate forwarding
 error propagation change before source errors reliably fail a *pipeline run*.
@@ -54,5 +54,5 @@ smoke with freshly built flowctl and processor binaries and the public testnet
 RPC passed on 2026-10-12 (bounded 101-ledger request, sink received 101 contract
 events). After bounded completion the current flowctl still reported all three
 components healthy until timeout; flowctl's run-lifecycle fix remains a
-separate repository change. For 0.2.5, release tag, image digest, production
+separate repository change. For 0.2.6, release tag, image digest, production
 rollout, and operator dashboard remain pending.

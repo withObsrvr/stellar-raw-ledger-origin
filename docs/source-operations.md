@@ -1,4 +1,4 @@
-# Raw-ledger-source operations (0.2.5 candidate)
+# Raw-ledger-source operations (0.2.6 candidate)
 
 The source owns acquisition and protobuf conversion, **not consumer durability**.
 Start from the ingester's last *committed* ledger (or replay the last committed

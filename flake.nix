@@ -31,7 +31,7 @@
       # `nix build .#raw-ledger-source` -> the flowctl source service.
       packages = forAllSystems (pkgs:
         let
-          version = "0.2.5";
+          version = "0.2.6";
         in
         rec {
           raw-ledger-origin = pkgs.buildGoModule {
@@ -39,7 +39,7 @@
             inherit version;
             src = ./.;
             subPackages = [ "processors/raw-ledger-origin/cmd/raw-ledger-origin" ];
-            vendorHash = "sha256-ANLnJRJwfZrlqT9xnuhXUihjLaoAFFyQrizzVtRxaNs=";
+            vendorHash = "sha256-8eQpOflpPZYXJYkoJUUm0Vpouk3yjTqK9KGwSDBht7U=";
           };
 
           raw-ledger-source = pkgs.buildGoModule {
@@ -48,7 +48,7 @@
             src = ./.;
             modRoot = "source";
             subPackages = [ "cmd/raw-ledger-source" ];
-            vendorHash = "sha256-Mt9zqA11fX7ImwpMrGQzxWE+apUrKZwNlKD7oeN2dyg=";
+            vendorHash = "sha256-5Kt65PRJzowBYGT0EFCdLGgyCDE2Z+COpDCpxaJUj10=";
           };
 
           default = raw-ledger-origin;
