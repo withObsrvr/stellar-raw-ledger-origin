@@ -53,7 +53,7 @@ import (
 	"github.com/withObsrvr/stellar-raw-ledger-origin/source/ledgerstream"
 )
 
-const version = "0.2.6"
+const version = "0.2.7"
 
 func main() {
 	command := "run"

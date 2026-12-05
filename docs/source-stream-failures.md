@@ -44,7 +44,8 @@ streams idle at tip must not be reported as failed without upstream evidence.
 
 The source requires flowctl-sdk >= v0.1.4 and pins Stellar SDK v0.9.0.
 Version 0.2.5 added telemetry and the nebu upgrade; 0.2.6 updates Stellar SDK
-compatibility. Existing `OnProduce` users retain
+compatibility; 0.2.7 retries the RPC live-tip condition for unbounded streams.
+Existing `OnProduce` users retain
 legacy channel-close semantics; rollback is to the previous source binary and
 SDK pin. The flowctl pipeline supervisor still needs its separate forwarding
 error propagation change before source errors reliably fail a *pipeline run*.
@@ -59,5 +60,5 @@ smoke with freshly built flowctl and processor binaries and the public testnet
 RPC passed on 2026-10-12 (bounded 101-ledger request, sink received 101 contract
 events). After bounded completion the current flowctl still reported all three
 components healthy until timeout; flowctl's run-lifecycle fix remains a
-separate repository change. For 0.2.6, release tag, image digest, production
+separate repository change. For 0.2.7, release tag, image digest, production
 rollout, and operator dashboard remain pending.

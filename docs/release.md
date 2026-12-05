@@ -2,17 +2,19 @@
 
 ## Published release
 
-`v0.2.4` and `source/v0.2.4` point at `9e35130`. The Linux/amd64 image
-`docker.io/withobsrvr/raw-ledger-source:0.2.4` is published at
-`docker.io/withobsrvr/raw-ledger-source@sha256:16828cdbd3c612b0c0528862375c690407f516c6f640b6bd737301b6834f67f0`.
-It was not signed. Deploy by digest, not `latest`. Do not treat a locally built
-image for the next version as an update to that immutable release.
+`v0.2.6` and `source/v0.2.6` point at `482cb5b`. The Linux/amd64 image
+`docker.io/withobsrvr/raw-ledger-source:0.2.6` is published at
+`docker.io/withobsrvr/raw-ledger-source@sha256:46fb6523141b73fff9a2b63ea534a25ed54697cb8e313f2fae8f145bd7994a69`.
+The image was signed and its SBOM attested. Deploy by digest, not `latest`.
+Do not treat a locally built image for the next version as an update to that
+immutable release.
 
 ## Next release (prepared, not tagged)
 
-Component version `0.2.6` updates both Go modules to Stellar SDK `v0.9.0` and
-uses the new millisecond-aware ledger close-time accessors while preserving the
-`closed_at` Unix-seconds contract. The source module pins root `v0.2.3` for the
+Component version `0.2.7` retries the specific RPC JSON-RPC range error when an
+unbounded stream asks for the next ledger before the node has published it. It
+waits two seconds and opens a fresh stream at the expected sequence. Bounded
+reads and other errors still fail. The source module pins root `v0.2.3` for the
 shared `rawledger/` and `gen/` packages. Base images remain pinned by index
 digest in `Dockerfile.flowctl`; refresh them only with explicit security review
 and a new version.
@@ -30,9 +32,9 @@ nix build .#raw-ledger-source --no-link
 
 After merge, configure repository secrets `DOCKERHUB_USERNAME` and
 `DOCKERHUB_TOKEN` for `.github/workflows/publish-source.yml`. Create the root
-tag `v0.2.6` and nested Go-module tag `source/v0.2.6` on the same commit (if
+tag `v0.2.7` and nested Go-module tag `source/v0.2.7` on the same commit (if
 unused). The root tag triggers the workflow to publish an amd64 image under
-`docker.io/withobsrvr/raw-ledger-source:0.2.6`, produce an SPDX SBOM, and
+`docker.io/withobsrvr/raw-ledger-source:0.2.7`, produce an SPDX SBOM, and
 keylessly sign/attest the digest. Verify the workflow, record the **remote**
 manifest digest, and test the image by digest before deployment. Never modify
 or push an existing release tag again.

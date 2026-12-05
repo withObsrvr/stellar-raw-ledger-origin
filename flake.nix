@@ -31,7 +31,7 @@
       # `nix build .#raw-ledger-source` -> the flowctl source service.
       packages = forAllSystems (pkgs:
         let
-          version = "0.2.6";
+          version = "0.2.7";
         in
         rec {
           raw-ledger-origin = pkgs.buildGoModule {

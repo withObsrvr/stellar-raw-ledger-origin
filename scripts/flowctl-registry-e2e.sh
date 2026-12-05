@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # Registry/image-path smoke for:
-#   raw-ledger-source@0.2.6 -> contract-events-processor -> smoke sink
+#   raw-ledger-source@0.2.7 -> contract-events-processor -> smoke sink
 #
 # The source is resolved through flowctl's registry component resolver. To keep
 # the smoke local and deterministic, this script pre-populates flowctl's OCI
@@ -23,7 +23,7 @@ RUN_TIMEOUT=${RUN_TIMEOUT:-45s}
 LEDGER_COUNT_BACK=${LEDGER_COUNT_BACK:-120}
 LEDGER_COUNT_END_OFFSET=${LEDGER_COUNT_END_OFFSET:-20}
 COMPONENT_NAME=${COMPONENT_NAME:-raw-ledger-source}
-COMPONENT_VERSION=${COMPONENT_VERSION:-0.2.6}
+COMPONENT_VERSION=${COMPONENT_VERSION:-0.2.7}
 COMPONENT_REF=${COMPONENT_REF:-${COMPONENT_NAME}@${COMPONENT_VERSION}}
 IMAGE_REF=${IMAGE_REF:-docker.io/withobsrvr/${COMPONENT_NAME}:${COMPONENT_VERSION}}
 

@@ -1,6 +1,6 @@
 {
   "name": "raw-ledger-source",
-  "version": "0.2.6",
+  "version": "0.2.7",
   "type": "source",
   "description": "Streams raw Stellar ledgers as stellar.v1.RawLedger protobuf events",
   "produces": ["stellar.ledger.v1"],

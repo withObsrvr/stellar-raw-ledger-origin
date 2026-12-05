@@ -188,7 +188,7 @@ make packaging-check
 # or set FLOWCTL_BIN / FLOWCTL_SDK_DIR / FLOW_PROTO_DIR.
 RUN_TIMEOUT=45s scripts/flowctl-process-e2e.sh
 
-# flowctl registry/image resolver smoke for raw-ledger-source@0.2.6
+# flowctl registry/image resolver smoke for raw-ledger-source@0.2.7
 RUN_TIMEOUT=45s scripts/flowctl-registry-e2e.sh
 ```
 
@@ -196,7 +196,7 @@ The flowctl smokes build `raw-ledger-source`, generate a temporary sink,
 and run `raw-ledger-source -> contract-events-processor -> smoke-sink`
 over testnet RPC. `flowctl run` is long-lived, so a timeout exit is treated
 as success if the sink received at least one event. The registry smoke primes
-flowctl's local OCI cache for `docker.io/withobsrvr/raw-ledger-source:0.2.6`
+flowctl's local OCI cache for `docker.io/withobsrvr/raw-ledger-source:0.2.7`
 and verifies type-reference resolution, image extraction, component caching,
 and metadata-driven config-to-env translation.
 
