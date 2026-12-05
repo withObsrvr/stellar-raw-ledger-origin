@@ -4,7 +4,12 @@
 completes successfully only after the entire contiguous range has been queued and
 the upstream iterator has ended without error. An unbounded iterator returning
 without cancellation fails. The source never skips a decode, sequence, or
-upstream error. The SDK drains already-buffered events before returning the
+upstream error. For an unbounded RPC stream only, the source retries the specific
+JSON-RPC invalid-request response that says the requested ledger is exactly one
+past the node's latest ledger. This handles RPC load balancers whose health and
+ledger calls reach nodes at different tips. The retry resumes from the next
+expected sequence; bounded ranges and other upstream errors remain terminal.
+The SDK drains already-buffered events before returning the
 terminal gRPC error; consumers must treat previously received events as
 at-least-once and resume from their own durable cursor, not from a source-side
 checkpoint. The SDK reports a downstream gRPC Send failure independently.
@@ -43,7 +48,7 @@ compatibility. Existing `OnProduce` users retain
 legacy channel-close semantics; rollback is to the previous source binary and
 SDK pin. The flowctl pipeline supervisor still needs its separate forwarding
 error propagation change before source errors reliably fail a *pipeline run*.
-No automatic retries or durable checkpointing are performed here.
+No general automatic retries or durable checkpointing are performed here.
 
 For diagnosis, inspect source health and the source's terminal error log, then
 compare the ingester's durable watermark with the last ledger actually received.

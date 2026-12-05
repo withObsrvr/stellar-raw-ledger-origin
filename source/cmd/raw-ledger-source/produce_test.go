@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/creachadair/jrpc2"
 	"github.com/stellar/go-stellar-sdk/ingest/ledgerbackend"
 	"github.com/stellar/go-stellar-sdk/xdr"
 	flowctlv1 "github.com/withObsrvr/flow-proto/go/gen/flowctl/v1"
@@ -175,6 +176,105 @@ type scriptedStream struct {
 type streamItem struct {
 	xdr []byte
 	err error
+}
+
+type rpcTipRetryStream struct {
+	calls        []ledgerbackend.Range
+	firstLedger  []byte
+	secondLedger []byte
+	tipErr       error
+}
+
+func (s *rpcTipRetryStream) RawLedgers(ctx context.Context, ledgerRange ledgerbackend.Range, _ ...ledgerbackend.StreamOption) iter.Seq2[[]byte, error] {
+	attempt := len(s.calls)
+	s.calls = append(s.calls, ledgerRange)
+	return func(yield func([]byte, error) bool) {
+		switch attempt {
+		case 0:
+			if !yield(s.firstLedger, nil) {
+				return
+			}
+			yield(nil, s.tipErr)
+		case 1:
+			if yield(s.secondLedger, nil) {
+				<-ctx.Done()
+			}
+		default:
+			yield(nil, errors.New("unexpected additional RPC stream attempt"))
+		}
+	}
+}
+
+func TestProducerRetriesRPCAtTipFromNextExpectedLedger(t *testing.T) {
+	tipErr := &jrpc2.Error{
+		Code:    jrpc2.InvalidRequest,
+		Message: "start ledger (101) must be between the oldest ledger: 2 and the latest ledger: 100 for this rpc instance",
+	}
+	stream := &rpcTipRetryStream{
+		firstLedger:  sourceFixtureLedgerXDR(t, 100, 1700000000),
+		secondLedger: sourceFixtureLedgerXDR(t, 101, 1700000005),
+		tipErr:       tipErr,
+	}
+	producer := newProducerWithFactory(
+		ledgerstream.Config{Type: ledgerstream.TypeRPC},
+		"Test SDF Network ; September 2015",
+		"stellar-source",
+		0,
+		0,
+		func(ledgerstream.Config) (ledgerbackend.LedgerStream, error) { return stream, nil },
+	)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	events, err := producer(ctx, &flowctlv1.StreamRequest{Params: map[string]string{"start_ledger": "100"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var sequences []uint32
+	for event := range events.Events {
+		var raw pb.RawLedger
+		if err := proto.Unmarshal(event.GetPayload(), &raw); err != nil {
+			t.Fatal(err)
+		}
+		sequences = append(sequences, raw.GetSequence())
+		if raw.GetSequence() == 101 {
+			cancel()
+		}
+	}
+	if got := <-events.Result; !errors.Is(got, context.Canceled) {
+		t.Fatalf("terminal result = %v, want context cancellation", got)
+	}
+	if len(sequences) != 2 || sequences[0] != 100 || sequences[1] != 101 {
+		t.Fatalf("emitted ledger sequences = %v, want [100 101]", sequences)
+	}
+	if len(stream.calls) != 2 || stream.calls[0].From() != 100 || stream.calls[0].Bounded() || stream.calls[1].From() != 101 || stream.calls[1].Bounded() {
+		t.Fatalf("RPC ranges = %v, want unbounded ranges starting at 100 then 101", stream.calls)
+	}
+}
+
+func TestRPCNextLedgerNotReadyOnlyMatchesUnboundedNextLedger(t *testing.T) {
+	tipErr := &jrpc2.Error{
+		Code:    jrpc2.InvalidRequest,
+		Message: "start ledger (101) must be between the oldest ledger: 2 and the latest ledger: 100 for this rpc instance",
+	}
+	if latest, ok := rpcNextLedgerNotReady(tipErr, ledgerstream.TypeRPC, ledgerRange{start: 100}, 101); !ok || latest != 100 {
+		t.Fatalf("tip boundary = (%d, %t), want (100, true)", latest, ok)
+	}
+	if _, ok := rpcNextLedgerNotReady(tipErr, ledgerstream.TypeRPC, ledgerRange{start: 100, end: 110}, 101); ok {
+		t.Fatal("bounded request must not retry a next-ledger boundary")
+	}
+	if _, ok := rpcNextLedgerNotReady(tipErr, ledgerstream.TypeArchive, ledgerRange{start: 100}, 101); ok {
+		t.Fatal("non-RPC backends must not retry an RPC boundary")
+	}
+	if _, ok := rpcNextLedgerNotReady(tipErr, ledgerstream.TypeRPC, ledgerRange{start: 100}, 102); ok {
+		t.Fatal("a request more than one ledger past the RPC tip must not retry")
+	}
+	if _, ok := rpcNextLedgerNotReady(&jrpc2.Error{Code: jrpc2.MethodNotFound, Message: tipErr.Message}, ledgerstream.TypeRPC, ledgerRange{start: 100}, 101); ok {
+		t.Fatal("non-invalid-request RPC errors must not retry")
+	}
+	if _, ok := rpcNextLedgerNotReady(errors.New(tipErr.Message), ledgerstream.TypeRPC, ledgerRange{start: 100}, 101); ok {
+		t.Fatal("untyped errors must not retry")
+	}
 }
 
 func (s scriptedStream) RawLedgers(_ context.Context, _ ledgerbackend.Range, _ ...ledgerbackend.StreamOption) iter.Seq2[[]byte, error] {
